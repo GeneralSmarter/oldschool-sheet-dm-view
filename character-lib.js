@@ -10,7 +10,7 @@ import {
   isCarried,
   LIGHT_SOURCE_TERMS,
   HEALERS_KIT_TERMS,
-} from './game-data.js?v=1797142502472'
+} from './game-data.js?v=1797150152212'
 
 export const uid = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
