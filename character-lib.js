@@ -10,7 +10,7 @@ import {
   isCarried,
   LIGHT_SOURCE_TERMS,
   HEALERS_KIT_TERMS,
-} from './game-data.js?v=1794732507935'
+} from './game-data.js?v=1797142502472'
 
 export const uid = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
@@ -56,6 +56,7 @@ export function blankCharacter(name = 'New Character') {
     deity: '',
     size: 'Medium',
     baseSpeed: 30,
+    fightingStyle: '',
     abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     // Everything here stays null so the sheet computes it. Type over a field to
     // hand-set it; the UI marks it and offers a one-click revert.
@@ -114,6 +115,8 @@ export function normalise(raw) {
   c.hitDice = { ...base.hitDice, ...(raw?.hitDice || {}) }
   c.deathState = { ...freshDeathState(), ...(raw?.deathState || {}) }
   c.text = { ...base.text, ...(raw?.text || {}) }
+  // Older saves recorded the style only as free text.
+  if (!raw?.fightingStyle && /^Defense\s*$/im.test(c.text.features || '')) c.fightingStyle = 'defense'
 
   // Dropped fields from earlier versions of the sheet.
   delete c.clock
@@ -257,7 +260,8 @@ export function armourClass(c) {
   if (kind.maxDex !== null && kind.maxDex !== undefined) dexPart = Math.min(dex, kind.maxDex)
 
   const shieldBonus = shields.reduce((sum, s) => sum + num(s.armourAC, 0), 0)
-  const auto = base + dexPart + shieldBonus
+  const defenseBonus = c.fightingStyle === 'defense' && body ? 1 : 0
+  const auto = base + dexPart + shieldBonus + defenseBonus
 
   return {
     auto,
@@ -265,6 +269,7 @@ export function armourClass(c) {
     base,
     dexPart,
     shieldBonus,
+    defenseBonus,
     bodyName: body?.name ?? null,
     bodyKind: kind,
     shieldNames: shields.map((s) => s.name).filter(Boolean),
@@ -273,6 +278,7 @@ export function armourClass(c) {
       body ? `${body.name || 'Armour'} ${base}` : `Unarmoured ${base}`,
       dexPart !== 0 ? `DEX ${signed(dexPart)}` : null,
       shieldBonus ? `shield ${signed(shieldBonus)}` : null,
+      defenseBonus ? 'Defense style +1' : null,
     ]
       .filter(Boolean)
       .join(' + '),
